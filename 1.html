@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Space Quiz with Sound</title>
+    <style>
+        /* CSS section: Visual appearance and Animation */
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #0c0f16;
+            color: #f0f8ff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            flex-direction: column;
+        }
+
+        .container {
+            background-color: #1a2e45;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 0 30px rgba(0, 255, 255, 0.2); 
+            width: 90%;
+            max-width: 700px;
+            text-align: center;
+            animation: fadeInScale 1s ease-out;
+        }
+
+        h1 { color: #ffcc00; text-shadow: 0 0 5px #ffcc00; }
+
+        button {
+            display: block; width: 100%; padding: 12px; margin: 10px 0; border: none; border-radius: 6px;
+            background-color: #4a6fa5; color: white; font-size: 16px; cursor: pointer;
+            transition: background-color 0.3s, transform 0.2s;
+        }
+        button:hover:not(:disabled) { background-color: #628bc9; transform: scale(1.02); }
+
+        #quiz-screen { padding: 15px; border: 1px solid #00ffff; border-radius: 8px; margin-top: 20px; }
+
+        /* Answer colors */
+        .correct { background-color: #4CAF50 !important; }
+        .incorrect { background-color: #f44336 !important; }
+
+        /* Keyframes */
+        @keyframes fadeInScale { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(50px); } to { opacity: 1; transform: translateX(0); } }
+    </style>
+</head>
+<body>
+    <audio id="correctSound" src="correct.mp3" preload="auto"></audio>
+    <audio id="wrongSound" src="wrong.mp3" preload="auto"></audio>
+
+    <div class="container">
+        <h1>🚀 Space Quiz Game (10 Questions)</h1>
+        
+        <div id="start-screen">
+            <p>The game has 10 space-related questions. Test your knowledge!</p>
+            <button onclick="startTheGame()">Start Game</button>
+        </div>
+
+        <div id="quiz-screen" style="display:none;">
+            <h3 id="question-title"></h3>
+            <p id="question-text"></p>
+            
+            <div id="options-container"></div>
+            
+            <p id="feedback" style="font-weight: bold; margin-top: 15px;"></p>
+            <button id="next-button" style="display:none; margin-top: 10px;" onclick="nextQuestion()">Next Question >></button>
+        </div>
+
+        <div id="end-screen" style="display:none;">
+            <h2>🎯 Game Over! Results:</h2>
+            <div id="final-score"></div>
+            <p id="final-message"></p>
+            <button onclick="window.location.reload()">Play Again</button>
+        </div>
+    </div>
+
+<script>
+    // JavaScript section (Legacy - Working Version with Audio)
+    
+    var questions = [
+        { question: "Which is the largest planet in the Solar System?", options: ["Mars", "Jupiter", "Saturn", "Earth"], answer: 1 },
+        { question: "What is the Earth's only natural satellite?", options: ["Phobos", "The Moon", "Titan", "Enceladus"], answer: 1 },
+        { question: "Which planet is known as the 'Red Planet'?", options: ["Venus", "Mercury", "Mars", "Neptune"], answer: 2 },
+        { question: "What region in space has a gravity field so intense that no matter or light can escape?", options: ["Pulsar", "Black Hole", "Quasar", "Nebula"], answer: 1 },
+        { question: "What is at the center of our Solar System?", options: ["Earth", "The Moon", "The Sun", "Asteroid"], answer: 2 },
+        { question: "Which is the hottest planet in the Solar System?", options: ["Mercury", "Venus", "Mars", "Jupiter"], answer: 1 },
+        { question: "How many stars make up the constellation Ursa Major (The Big Dipper)?", options: ["7", "9", "5", "12"], answer: 0 },
+        { question: "In which year did the first cosmonaut (Yuri Gagarin) travel to space?", options: ["1957", "1961", "1969", "1972"], answer: 1 },
+        { question: "How many planets have rings?", options: ["2", "4", "6", "8"], answer: 1 },
+        { question: "Which is Saturn's largest moon?", options: ["Io", "Ganymede", "Titan", "Dione"], answer: 2 }
+    ];
+
+    var currentQuestionIndex = 0;
+    var score = 0;
+
+    var startScreen = document.getElementById('start-screen');
+    var quizScreen = document.getElementById('quiz-screen');
+    var endScreen = document.getElementById('end-screen');
+    var questionTitle = document.getElementById('question-title');
+    var optionsContainer = document.getElementById('options-container');
+
+    // Səs elementlərini tapırıq
+    var correctAudio = document.getElementById('correctSound');
+    var wrongAudio = document.getElementById('wrongSound');
+
+    // Səsləri çalmaq üçün funksiya
+    function playSound(audioElement) {
+        audioElement.pause();
+        audioElement.currentTime = 0; // Səsi sıfırdan başlat
+        audioElement.play();
+    }
+
+    // Oyunun başlaması (startTheGame) funksiyası eynidir
+    function startTheGame() {
+        startScreen.style.display = 'none';
+        quizScreen.style.display = 'block';
+        
+        currentQuestionIndex = 0;
+        score = 0;
+        
+        // Shuffle questions
+        questions.sort(function() { return 0.5 - Math.random() }); 
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        var nextButton = document.getElementById('next-button');
+        var feedback = document.getElementById('feedback');
+
+        optionsContainer.innerHTML = '';
+        feedback.textContent = '';
+        nextButton.style.display = 'none';
+
+        if (currentQuestionIndex < questions.length) {
+            var currentQ = questions[currentQuestionIndex];
+            questionTitle.textContent = "Question " + (currentQuestionIndex + 1) + "/" + questions.length + ":";
+            
+            // Animation trigger
+            quizScreen.style.animation = 'none'; 
+            quizScreen.offsetHeight; 
+            quizScreen.style.animation = 'slideInRight 0.5s ease-out';
+            
+            document.getElementById('question-text').textContent = currentQ.question;
+            
+            // Create options
+            for (var i = 0; i < currentQ.options.length; i++) {
+                var button = document.createElement('button');
+                button.textContent = currentQ.options[i];
+                
+                (function(index, btn) {
+                    btn.onclick = function() { checkAnswer(index, btn); };
+                })(i, button);
+
+                optionsContainer.appendChild(button);
+                optionsContainer.appendChild(document.createElement('br'));
+            }
+        } else {
+            showResults();
+        }
+    }
+
+    function checkAnswer(selectedIndex, clickedButton) {
+        var currentQ = questions[currentQuestionIndex];
+        var buttons = optionsContainer.getElementsByTagName('button');
+        var feedback = document.getElementById('feedback');
+        
+        for (var i = 0; i < buttons.length; i++) {
+            buttons[i].disabled = true;
+        }
+
+        var correctButton = buttons[currentQ.answer];
+        
+        if (selectedIndex === currentQ.answer) {
+            score++;
+            clickedButton.classList.add('correct');
+            feedback.innerHTML = '✅ <b>CORRECT ANSWER!</b> Excellent. (+1 point)';
+            playSound(correctAudio); // * Düzgün səs çalınır *
+        } else {
+            clickedButton.classList.add('incorrect');
+            correctButton.classList.add('correct');
+            feedback.innerHTML = '❌ <b>WRONG ANSWER.</b> The correct answer was: <b>' + currentQ.options[currentQ.answer] + '</b>';
+            playSound(wrongAudio); // * Səhv səs çalınır *
+        }
+        
+        document.getElementById('next-button').style.display = 'block';
+    }
+
+    function nextQuestion() {
+        currentQuestionIndex++;
+        loadQuestion();
+    }
+
+    function showResults() {
+        quizScreen.style.display = 'none';
+        endScreen.style.display = 'block';
+
+        var totalQuestions = questions.length;
+        var wrongCount = totalQuestions - score;
+        var successRate = (score / totalQuestions) * 100;
+
+        document.getElementById('final-score').innerHTML = 
+            'Total Questions: <b>' + totalQuestions + '</b><br>' +
+            'Correct Answers: <b>' + score + '</b><br>' +
+            'Wrong Answers: <b>' + wrongCount + '</b><br>' +
+            'Success Rate: <b>' + successRate.toFixed(1) + '%</b>';
+        
+        var finalMessage = (score === totalQuestions) ? "🌟 CONGRATULATIONS! You are a true space expert!" : "📚 More to learn. Better luck next time!";
+        document.getElementById('final-message').textContent = finalMessage;
+    }
+</script>
+
+</body>
+</html>
